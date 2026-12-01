@@ -1,17 +1,15 @@
 
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 
 import models
 import schemas
 from database import engine, get_db
 
 
-# Create FastAPI application
 app = FastAPI(title="Fertilizer Management API")
 
-
-# Create database tables
 models.Base.metadata.create_all(bind=engine)
 
 
@@ -25,12 +23,7 @@ def create_fertilizer(
     fertilizer: schemas.FertilizerCreate,
     db: Session = Depends(get_db)
 ):
-    new_fertilizer = models.Fertilizer(
-        name=fertilizer.name,
-        brand=fertilizer.brand,
-        fertilizer_type=fertilizer.fertilizer_type,
-        price=fertilizer.price
-    )
+    new_fertilizer = models.Fertilizer(**fertilizer.model_dump())
 
     db.add(new_fertilizer)
     db.commit()
@@ -39,15 +32,34 @@ def create_fertilizer(
     return new_fertilizer
 
 
-# READ - Retrieve all fertilizers
+# READ - Retrieve fertilizers with search, filtering and pagination
 @app.get(
     "/fertilizers",
     response_model=list[schemas.FertilizerResponse]
 )
-def get_all_fertilizers(db: Session = Depends(get_db)):
-    fertilizers = db.query(models.Fertilizer).all()
+def get_all_fertilizers(
+    search: str | None = None,
+    fertilizer_type: str | None = None,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=10, ge=1, le=100),
+    db: Session = Depends(get_db)
+):
+    query = db.query(models.Fertilizer)
 
-    return fertilizers
+    if search:
+        query = query.filter(
+            or_(
+                models.Fertilizer.name.ilike(f"%{search}%"),
+                models.Fertilizer.brand.ilike(f"%{search}%")
+            )
+        )
+
+    if fertilizer_type:
+        query = query.filter(
+            models.Fertilizer.fertilizer_type == fertilizer_type
+        )
+
+    return query.offset(skip).limit(limit).all()
 
 
 # READ - Retrieve a fertilizer by ID
@@ -72,7 +84,7 @@ def get_fertilizer(
     return fertilizer
 
 
-# UPDATE - Update a fertilizer
+# UPDATE - Update the complete fertilizer record
 @app.put(
     "/fertilizers/{fertilizer_id}",
     response_model=schemas.FertilizerResponse
@@ -92,10 +104,45 @@ def update_fertilizer(
             detail="Fertilizer not found"
         )
 
-    db_fertilizer.name = fertilizer.name
-    db_fertilizer.brand = fertilizer.brand
-    db_fertilizer.fertilizer_type = fertilizer.fertilizer_type
-    db_fertilizer.price = fertilizer.price
+    for key, value in fertilizer.model_dump().items():
+        setattr(db_fertilizer, key, value)
+
+    db.commit()
+    db.refresh(db_fertilizer)
+
+    return db_fertilizer
+
+
+# PATCH - Update selected fertilizer fields
+@app.patch(
+    "/fertilizers/{fertilizer_id}",
+    response_model=schemas.FertilizerResponse
+)
+def patch_fertilizer(
+    fertilizer_id: int,
+    fertilizer: schemas.FertilizerUpdate,
+    db: Session = Depends(get_db)
+):
+    db_fertilizer = db.query(models.Fertilizer).filter(
+        models.Fertilizer.id == fertilizer_id
+    ).first()
+
+    if db_fertilizer is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Fertilizer not found"
+        )
+
+    update_data = fertilizer.model_dump(exclude_unset=True)
+
+    if not update_data:
+        raise HTTPException(
+            status_code=400,
+            detail="At least one field must be provided"
+        )
+
+    for key, value in update_data.items():
+        setattr(db_fertilizer, key, value)
 
     db.commit()
     db.refresh(db_fertilizer)
