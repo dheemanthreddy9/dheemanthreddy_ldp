@@ -1,0 +1,30 @@
+{% extends 'plants/base.html' %}
+
+{% block title %}Plant List{% endblock %}
+
+{% block content %}
+
+<h2>Available Plants</h2>
+
+{% if plants %}
+
+    {% for plant in plants %}
+
+        <p>
+            {{ forloop.counter }}.
+            <a href="{% url 'plants:plant_detail' plant.id %}">
+                {{ plant.name }}
+            </a>
+            - {{ plant.category }}
+            - ₹{{ plant.price }}
+        </p>
+
+    {% endfor %}
+
+{% else %}
+
+    <p>No plants available.</p>
+
+{% endif %}
+
+{% endblock %}

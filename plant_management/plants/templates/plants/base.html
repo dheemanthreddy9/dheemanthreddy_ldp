@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}Plant Management{% endblock %}</title>
+</head>
+<body>
+
+    <h1>Plant Management System</h1>
+
+    <a href="{% url 'plants:home' %}">Home</a> |
+    <a href="{% url 'plants:plant_list' %}">Plants</a> |
+    <a href="{% url 'plants:about' %}">About</a>
+
+    <hr>
+
+    {% block content %}
+    {% endblock %}
+
+</body>
+</html>
