@@ -1,0 +1,23 @@
+{% extends 'plants/base.html' %}
+
+{% block title %}Plant Details{% endblock %}
+
+{% block content %}
+
+<h2>Plant Details</h2>
+
+<p>Name: {{ plant.name }}</p>
+
+<p>Category: {{ plant.category }}</p>
+
+<p>Price: ₹{{ plant.price }}</p>
+
+<p>Quantity: {{ plant.quantity }}</p>
+
+<p>Description: {{ plant.description }}</p>
+
+<p>Uppercase Name: {{ plant.name|upper }}</p>
+
+<a href="{% url 'plants:plant_list' %}">Back to Plants</a>
+
+{% endblock %}
