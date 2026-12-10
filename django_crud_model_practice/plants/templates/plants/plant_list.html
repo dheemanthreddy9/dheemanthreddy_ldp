@@ -1,0 +1,30 @@
+{% extends 'plants/base.html' %}
+
+{% block content %}
+
+<h2>Available Plants</h2>
+
+<a href="{% url 'plants:add_plant' %}">Add New Plant</a>
+
+{% for plant in plants %}
+
+    <p>
+        {{ plant.name }} -
+        {{ plant.category.name }} -
+        ₹{{ plant.price }}
+
+        <a href="{% url 'plants:plant_detail' plant.id %}">View</a>
+
+        <a href="{% url 'plants:update_plant' plant.id %}">Edit</a>
+
+        <form method="POST" action="{% url 'plants:delete_plant' plant.id %}">
+            {% csrf_token %}
+            <button type="submit">Delete</button>
+        </form>
+    </p>
+
+{% empty %}
+    <p>No plants available.</p>
+{% endfor %}
+
+{% endblock %}
